@@ -1,6 +1,6 @@
-# Elvanse-Tagebuch
+# Tagebuch
 
-Persönliches Tagebuch zur Wirkung von Elvanse als Web-App (PWA).
+Persönliches Tagebuch zur Medikamentenwirkung als Web-App (PWA).
 Reines HTML, CSS und JavaScript. Kein Server, kein Tracking. Alle Daten bleiben auf dem Gerät (IndexedDB, notfalls localStorage).
 
 ## Ordnerstruktur
@@ -18,7 +18,7 @@ js/defaults.js        Standard-Optionen, Koffeinwerte
 js/stats.js           Auswertungen
 js/ui.js              Dialog, Hinweise, Chips, Datei teilen, Kopieren
 js/util.js            Datum/Uhrzeit (lokale Zeit, Tag beginnt um 4 Uhr)
-js/views/*.js         die fünf Tabs
+js/views/*.js         die vier Tabs (Heute, To-dos, Verlauf, Einstellungen)
 ```
 
 ## Veröffentlichen auf GitHub Pages

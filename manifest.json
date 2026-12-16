@@ -1,7 +1,7 @@
 {
-  "name": "Elvanse-Tagebuch",
-  "short_name": "Elvanse",
-  "description": "Persönliches Tagebuch zur Wirkung von Elvanse. Alle Daten bleiben auf dem Gerät.",
+  "name": "Tagebuch",
+  "short_name": "Tagebuch",
+  "description": "Persönliches Tagebuch. Alle Daten bleiben auf dem Gerät.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

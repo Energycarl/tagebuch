@@ -6,8 +6,8 @@
  * WICHTIG bei Updates: CACHE_VERSION erhöhen, sonst sieht das iPhone die
  * neuen Dateien nicht. Danach die App einmal schließen und neu öffnen.
  */
-const CACHE_VERSION = 'v1';
-const CACHE_NAME = `elvanse-tagebuch-${CACHE_VERSION}`;
+const CACHE_VERSION = 'v2';
+const CACHE_NAME = `tagebuch-${CACHE_VERSION}`;
 
 // Relative Pfade, damit die App auch unter https://name.github.io/repo/ läuft
 const FILES = [
@@ -22,7 +22,6 @@ const FILES = [
   './js/defaults.js',
   './js/stats.js',
   './js/views/heute.js',
-  './js/views/essen.js',
   './js/views/todos.js',
   './js/views/verlauf.js',
   './js/views/einstellungen.js',
@@ -44,7 +43,7 @@ self.addEventListener('activate', (event) => {
   // Alte Cache-Versionen aufräumen
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('elvanse-tagebuch-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('tagebuch-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

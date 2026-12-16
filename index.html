@@ -10,9 +10,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Elvanse">
+  <meta name="apple-mobile-web-app-title" content="Tagebuch">
   <meta name="format-detection" content="telephone=no">
-  <title>Elvanse-Tagebuch</title>
+  <title>Tagebuch</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,7 +20,7 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <!-- Kopfzeile mit Datumswähler (gilt für Heute, Essen & Koffein, To-dos) -->
+  <!-- Kopfzeile mit Datumswähler (gilt für Heute und To-dos) -->
   <header class="topbar" id="topbar">
     <div class="datebar" id="datebar">
       <button type="button" class="icon-btn" data-nav="prev-day" aria-label="Vorheriger Tag">
@@ -47,10 +47,6 @@
     <button type="button" class="tab" data-tab="heute" aria-current="page">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
       <span>Heute</span>
-    </button>
-    <button type="button" class="tab" data-tab="essen">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M9 3c-1 1.5 1 2.5 0 4M12.5 3c-1 1.5 1 2.5 0 4"/></svg>
-      <span>Essen &amp; Koffein</span>
     </button>
     <button type="button" class="tab" data-tab="todos">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l1.8 1.8L9 5M4 12.5l1.8 1.8L9 11M4 18.5l1.8 1.8L9 17M12 7h8M12 13h8M12 19h8"/></svg>
