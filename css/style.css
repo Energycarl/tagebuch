@@ -1,5 +1,5 @@
 /* =========================================================
-   Elvanse-Tagebuch – Stylesheet
+   Tagebuch – Stylesheet
    Mobile-first, heller/dunkler Modus nach Systemeinstellung,
    Touch-Flächen min. 44px, Eingaben 16px (kein iOS-Zoom).
    ========================================================= */
@@ -20,6 +20,9 @@
   --neg: #b91c1c;
   --neg-soft: #fde8e8;
   --neg-strong: #dc2626;
+  --mid: #a16207;
+  --mid-soft: #fef9c3;
+  --mid-strong: #eab308;
   --warn: #92400e;
   --warn-soft: #fef3c7;
   --prio-high: #dc2626;
@@ -49,6 +52,9 @@
     --neg: #f87171;
     --neg-soft: #3a1b1d;
     --neg-strong: #ef4444;
+    --mid: #facc15;
+    --mid-soft: #33300f;
+    --mid-strong: #ca8a04;
     --warn: #fcd34d;
     --warn-soft: #3a2f12;
     --prio-high: #f87171;
@@ -197,6 +203,8 @@ select { background-image: linear-gradient(45deg, transparent 50%, var(--muted) 
 }
 .chip.pos { border-color: color-mix(in srgb, var(--pos) 45%, transparent); color: var(--pos); }
 .chip.neg { border-color: color-mix(in srgb, var(--neg) 45%, transparent); color: var(--neg); }
+.chip.mid { border-color: color-mix(in srgb, var(--mid-strong) 60%, transparent); color: var(--mid); }
+.chip.mid.on { background: var(--mid-strong); border-color: var(--mid-strong); color: #1c1600; }
 .chip.pos.on { background: var(--pos-strong); border-color: var(--pos-strong); color: #fff; }
 .chip.neg.on { background: var(--neg-strong); border-color: var(--neg-strong); color: #fff; }
 .chip.on::before { content: "✓"; font-weight: 700; }
@@ -288,6 +296,7 @@ button.list-item { width: 100%; background: transparent; border: 0; border-botto
 .bar { height: 100%; border-radius: 6px; background: var(--accent); min-width: 2px; }
 .bar.pos { background: var(--pos-strong); }
 .bar.neg { background: var(--neg-strong); }
+.bar.mid { background: var(--mid-strong); }
 .bar-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .vbars { display: flex; align-items: flex-end; gap: 2px; height: 90px; padding-top: 4px; border-bottom: 1px solid var(--border); }
 .vbar { flex: 1; background: var(--prio-mid); border-radius: 3px 3px 0 0; min-height: 0; }
@@ -308,6 +317,7 @@ button.list-item { width: 100%; background: transparent; border: 0; border-botto
 .opt-row.is-hidden input { opacity: .5; text-decoration: line-through; }
 .mini-btn { min-height: var(--tap); min-width: var(--tap); padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .mini-btn.pos { color: var(--pos); border-color: color-mix(in srgb, var(--pos) 45%, transparent); background: var(--pos-soft); }
+.mini-btn.mid { color: var(--mid); border-color: color-mix(in srgb, var(--mid-strong) 60%, transparent); background: var(--mid-soft); }
 .mini-btn.neg { color: var(--neg); border-color: color-mix(in srgb, var(--neg) 45%, transparent); background: var(--neg-soft); }
 .opt-add { display: flex; gap: 6px; margin: 4px 0 14px; }
 .opt-add input { flex: 1; min-width: 0; }
@@ -327,7 +337,7 @@ details.more > summary::-webkit-details-marker { color: var(--accent); }
 /* ---------- Untere Navigationsleiste ---------- */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-  display: grid; grid-template-columns: repeat(5, 1fr);
+  display: grid; grid-template-columns: repeat(4, 1fr);
   padding: 4px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: color-mix(in srgb, var(--card) 92%, transparent);
   -webkit-backdrop-filter: saturate(180%) blur(14px);
@@ -338,7 +348,7 @@ details.more > summary::-webkit-details-marker { color: var(--accent); }
   position: relative; min-height: var(--tabbar-h); border: 0; background: transparent; color: var(--muted);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px;
 }
-.tab span { font-size: 10.5px; font-weight: 600; line-height: 1.1; text-align: center; }
+.tab span { font-size: 11px; font-weight: 600; line-height: 1.1; text-align: center; }
 .tab[aria-current="page"] { color: var(--accent); }
 .tab-dot { position: absolute; top: 8px; right: calc(50% - 16px); width: 9px; height: 9px; border-radius: 50%; background: var(--neg-strong); }
 
@@ -364,3 +374,19 @@ details.more > summary::-webkit-details-marker { color: var(--accent); }
 .check-list { list-style: none; margin: 0; padding: 0; }
 .check-list label { display: flex; gap: 10px; align-items: center; min-height: var(--tap); }
 .check-list input { width: 22px; height: 22px; }
+
+/* ---------- v2: Check-in „Körper", Koffein kompakt, To-dos ziehen ---------- */
+.body-row { display: grid; grid-template-columns: 112px 1fr; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 15px; }
+.caf-quick { display: flex; gap: 8px; }
+.caf-quick input { flex: 1; min-width: 0; }
+.caf-chips { margin-top: 8px; max-height: 104px; overflow-y: auto; }
+.caf-chip { color: var(--text); font-variant-numeric: tabular-nums; min-height: 40px; }
+
+.todo-num { font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.todo-handle { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.todo.dragging { position: relative; z-index: 5; background: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,.18); border-radius: 10px; opacity: 1; }
+.todo.dragging .todo-handle { cursor: grabbing; color: var(--accent); }
+body.is-dragging { -webkit-user-select: none; user-select: none; }
+.body-row .seg-btn.on[data-value="ja"] { background: var(--pos-strong); color: #fff; }
+.body-row .seg-btn.on[data-value="etwas"] { background: var(--mid-strong); color: #1c1600; }
+.body-row .seg-btn.on[data-value="nein"] { background: var(--neg-strong); color: #fff; }
