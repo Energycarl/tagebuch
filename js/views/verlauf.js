@@ -5,7 +5,7 @@
 import * as store from '../store.js';
 import { esc, addDays, fmtDate, fmtDateShort, fmtDuration, fmtNum, minToTime, dateRange, dateKey } from '../util.js';
 import { copyText, toast } from '../ui.js';
-import { APPETITE } from '../defaults.js';
+import { APPETITE, TONE_LABEL } from '../defaults.js';
 import { periodStats, doseOf, effectDuration, sleepDuration, caffeineTotal, topEffects, sortedByTime } from '../stats.js';
 
 let period = 7;
@@ -59,7 +59,7 @@ function bars(entries, lookup, emptyText) {
   const max = Math.max(...entries.map(([, n]) => n));
   return entries.map(([id, n]) => {
     const o = lookup(id);
-    const cls = o ? (o.positive ? 'pos' : 'neg') : '';
+    const cls = o ? o.tone : '';
     return `<div class="bar-row"><span class="bar-label">${esc(store.optionLabel(id))}</span>
       <div class="bar-track"><div class="bar ${cls}" style="width:${(n / max) * 100}%"></div></div>
       <span class="bar-val">${n}</span></div>`;
@@ -80,8 +80,10 @@ function statsHtml(st) {
     <div class="sub">Wirkungen (Anzahl in Check-ins)</div>
     ${bars(st.effects, store.effectOption, 'Noch keine Wirkungen gewählt.')}
 
-    <div class="sub">Nebenwirkungen (Anzahl Tage)</div>
-    ${bars(st.sides, store.sideOption, 'Keine Nebenwirkungen gewählt.')}
+    ${bodyHtml(st)}
+
+    ${store.state.settings.showSideEffects ? `<div class="sub">Nebenwirkungen (Anzahl Tage)</div>
+    ${bars(st.sides, store.sideOption, 'Keine Nebenwirkungen gewählt.')}` : ''}
 
     <div class="sub">Koffein pro Tag</div>
     <div class="vbars" aria-label="Koffein pro Tag">
@@ -89,6 +91,24 @@ function statsHtml(st) {
     </div>
     <div class="vbars-axis"><span>${esc(fmtDate(st.from, { day: 'numeric', month: 'short' }))}</span><span>max. ${fmtNum(maxCaf, 0)} mg</span><span>${esc(fmtDate(st.to, { day: 'numeric', month: 'short' }))}</span></div>
   `;
+}
+
+/** „Genug gegessen/getrunken" als gestapelter Balken (grün/gelb/rot) */
+function bodyHtml(st) {
+  const row = (label, c) => {
+    const n = c.ja + c.etwas + c.nein;
+    if (!n) return '';
+    const w = (x) => (x / n) * 100;
+    return `<div class="bar-row"><span class="bar-label">${label}</span>
+      <div class="bar-track" style="display:flex">
+        <div class="bar pos" style="width:${w(c.ja)}%;border-radius:0"></div>
+        <div class="bar mid" style="width:${w(c.etwas)}%;border-radius:0"></div>
+        <div class="bar neg" style="width:${w(c.nein)}%;border-radius:0"></div>
+      </div><span class="bar-val">${n}</span></div>
+      <p class="hint" style="margin:0 0 6px">Ja ${c.ja} · Etwas ${c.etwas} · Nein ${c.nein}</p>`;
+  };
+  const html = row('Genug gegessen', st.eaten) + row('Genug getrunken', st.drank);
+  return html ? `<div class="sub">Körper (Antworten in Check-ins)</div>${html}` : '';
 }
 
 /* ---------------- Tagesliste ---------------- */
@@ -120,7 +140,7 @@ export function buildReport(from, to, withNotes) {
   const st = periodStats(from, to);
   const L = [];
   const pct = (n, total) => (total ? ` (${Math.round((n / total) * 100)} %)` : '');
-  L.push('ELVANSE-TAGEBUCH – ZUSAMMENFASSUNG');
+  L.push('TAGEBUCH MEDIKAMENTENWIRKUNG – ZUSAMMENFASSUNG');
   L.push(`Zeitraum: ${fmtDateShort(from)} bis ${fmtDateShort(to)} (${st.totalDays} Tage, davon ${st.dataDays} mit Einträgen)`);
   L.push('');
 
@@ -133,16 +153,27 @@ export function buildReport(from, to, withNotes) {
   L.push('');
 
   L.push(`WIRKUNGEN (Häufigkeit in ${st.checkins} Check-ins)`);
-  const pos = st.effects.filter(([id]) => store.effectOption(id)?.positive);
-  const neg = st.effects.filter(([id]) => !store.effectOption(id)?.positive);
-  L.push(`Positiv: ${pos.length ? pos.map(([id, n]) => `${store.optionLabel(id)} ${n}×`).join(', ') : '–'}`);
-  L.push(`Negativ: ${neg.length ? neg.map(([id, n]) => `${store.optionLabel(id)} ${n}×`).join(', ') : '–'}`);
+  for (const tone of ['pos', 'mid', 'neg']) {
+    const list = st.effects.filter(([id]) => (store.effectOption(id)?.tone || 'neg') === tone);
+    const name = TONE_LABEL[tone][0].toUpperCase() + TONE_LABEL[tone].slice(1);
+    L.push(`${name}: ${list.length ? list.map(([id, n]) => `${store.optionLabel(id)} ${n}×`).join(', ') : '–'}`);
+  }
   if (st.strengthAvg != null) L.push(`Gesamtstärke der Wirkung: Ø ${fmtNum(st.strengthAvg)} von 5`);
   L.push('');
 
-  L.push('NEBENWIRKUNGEN (Anzahl Tage)');
-  if (st.sides.length) st.sides.forEach(([id, n]) => L.push(`- ${store.optionLabel(id)}: ${n} von ${st.dataDays} Tagen${pct(n, st.dataDays)}`));
-  else L.push('- keine erfasst');
+  const body = (c) => `ja ${c.ja}×, etwas ${c.etwas}×, nein ${c.nein}×`;
+  if (st.eaten.ja + st.eaten.etwas + st.eaten.nein + st.drank.ja + st.drank.etwas + st.drank.nein) {
+    L.push('KÖRPER (Antworten in Check-ins)');
+    L.push(`- Genug gegessen: ${body(st.eaten)}`);
+    L.push(`- Genug getrunken: ${body(st.drank)}`);
+    L.push('');
+  }
+
+  if (store.state.settings.showSideEffects) {
+    L.push('NEBENWIRKUNGEN (Anzahl Tage)');
+    if (st.sides.length) st.sides.forEach(([id, n]) => L.push(`- ${store.optionLabel(id)}: ${n} von ${st.dataDays} Tagen${pct(n, st.dataDays)}`));
+    else L.push('- keine erfasst');
+  }
   if (st.appetite.length) L.push(`- Appetit: ${st.appetite.map(([v, n]) => `${(APPETITE.find(([k]) => k === v) || [, v])[1]} ${n}×`).join(', ')}`);
   L.push('');
 
@@ -180,7 +211,7 @@ export function buildReport(from, to, withNotes) {
     L.push(notes.length ? notes.join('\n') : '- keine');
   }
   L.push('');
-  L.push(`Erstellt am ${fmtDateShort(dateKey(new Date()))} mit dem Elvanse-Tagebuch (Selbstbeobachtung).`);
+  L.push(`Erstellt am ${fmtDateShort(dateKey(new Date()))} mit meinem Tagebuch (Selbstbeobachtung).`);
   return L.join('\n');
 }
 

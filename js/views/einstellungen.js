@@ -1,11 +1,11 @@
 /*
  * Tab „Einstellungen": Datensicherung (Export/Import), Standarddosis,
- * Koffeinwerte, Optionslisten bearbeiten, alle Daten löschen.
+ * Anzeige, Optionslisten bearbeiten, alle Daten löschen.
  */
 import * as store from '../store.js';
 import { esc, uid, dateKey, avg } from '../util.js';
 import { toast, openDialog, saveFile } from '../ui.js';
-import { APPETITE, MEAL_TYPES } from '../defaults.js';
+import { APPETITE, MEAL_TYPES, TONES, TONE_LABEL, BODY_SCALE } from '../defaults.js';
 import { doseOf, effectDuration, sleepDuration, caffeineTotal, lastCaffeine } from '../stats.js';
 
 export function render(el) {
@@ -37,22 +37,15 @@ export function render(el) {
     </section>
 
     <section class="card">
-      <h2>Koffein-Schnellauswahl</h2>
-      ${s.caffeineTypes.map((t) => `<div class="caf-set-row" data-caf-type="${esc(t.id)}">
-        <input type="text" data-field="name" value="${esc(t.name)}" aria-label="Name">
-        <input type="text" inputmode="numeric" data-field="mg" value="${esc(t.mg)}" aria-label="Milligramm">
-        <button type="button" class="icon-btn" data-action="caf-del" aria-label="${esc(t.name)} entfernen">✕</button>
-      </div>`).join('')}
-      <form class="opt-add" data-form="caf-add">
-        <input type="text" name="name" placeholder="Neues Getränk" autocomplete="off">
-        <input type="text" name="mg" inputmode="numeric" placeholder="mg" style="width:80px;flex:none">
-        <button class="btn primary" aria-label="Hinzufügen">+</button>
-      </form>
+      <h2>Anzeige</h2>
+      <label class="switch-row"><span>Bereich „Nebenwirkungen" anzeigen</span>
+        <input type="checkbox" class="switch" data-set="showSideEffects" ${s.showSideEffects ? 'checked' : ''}></label>
+      <p class="hint" style="margin:0">Ausgeschaltet: nicht auf „Heute", nicht im Verlauf und nicht in der Arzt-Zusammenfassung. Bisher erfasste Nebenwirkungen bleiben gespeichert und sind im Export enthalten.</p>
     </section>
 
     <section class="card">
       <h2>Wirkungen</h2>
-      <p class="hint" style="margin:0 0 6px">Umbenennen, als positiv/negativ markieren oder ausblenden. Ausgeblendete bleiben in alten Einträgen erhalten.</p>
+      <p class="hint" style="margin:0 0 6px">Umbenennen, als positiv/mittel/negativ markieren oder ausblenden. Ausgeblendete bleiben in alten Einträgen erhalten.</p>
       ${s.effectGroups.map((g) => `
         <div class="sub">${esc(g.label)}</div>
         ${s.effectOptions.filter((o) => o.group === g.id).map((o) => optRow(o, 'effect')).join('')}
@@ -62,14 +55,14 @@ export function render(el) {
         </form>`).join('')}
     </section>
 
-    <section class="card">
+    ${s.showSideEffects ? `<section class="card">
       <h2>Nebenwirkungen</h2>
       ${s.sideEffectOptions.map((o) => optRow(o, 'side')).join('')}
       <form class="opt-add" data-form="opt-add" data-kind="side">
         <input type="text" name="label" placeholder="Neue Nebenwirkung" autocomplete="off">
         <button class="btn primary" aria-label="Hinzufügen">+</button>
       </form>
-    </section>
+    </section>` : ''}
 
     <section class="card">
       <h2>Alle Daten löschen</h2>
@@ -84,7 +77,7 @@ export function render(el) {
 function optRow(o, kind) {
   return `<div class="opt-row${o.hidden ? ' is-hidden' : ''}" data-opt="${esc(o.id)}" data-kind="${kind}">
     <input type="text" value="${esc(o.label)}" aria-label="Bezeichnung">
-    <button type="button" class="mini-btn ${o.positive ? 'pos' : 'neg'}" data-action="opt-pol" aria-label="Positiv oder negativ umschalten">${o.positive ? '＋ positiv' : '− negativ'}</button>
+    <button type="button" class="mini-btn ${o.tone}" data-action="opt-pol" aria-label="Art umschalten: positiv, mittel, negativ">${{ pos: '＋', mid: '○', neg: '−' }[o.tone]} ${TONE_LABEL[o.tone]}</button>
     <button type="button" class="mini-btn" data-action="opt-hide">${o.hidden ? 'Einblenden' : 'Ausblenden'}</button>
   </div>`;
 }
@@ -102,9 +95,10 @@ export function buildCsv() {
   const num = (v) => (v == null ? '' : String(Math.round(v * 100) / 100).replace('.', ','));
   const mealName = (t) => (MEAL_TYPES.find(([k]) => k === t) || [, t])[1];
   const header = ['Datum', 'Einnahmezeit', 'Dosis mg', 'Ausgelassen', 'Wirkung spürbar', 'Wirkung lässt nach', 'Wirkdauer min',
-    'Check-ins', 'Wirkungen', 'Ø Stärke', 'Check-in-Notizen', 'Nebenwirkungen', 'Zubettgehen', 'Aufwachen', 'Schlafdauer min',
+    'Check-ins', 'Wirkungen', 'Ø Stärke', 'Genug gegessen', 'Genug getrunken', 'Check-in-Notizen', 'Nebenwirkungen', 'Zubettgehen', 'Aufwachen', 'Schlafdauer min',
     'Schlafqualität', 'Wasser Gläser', 'Stress', 'Sport', 'Alkohol', 'Appetit', 'Mahlzeiten', 'Kalorien', 'Koffein mg',
     'Letztes Koffein', 'Koffein-Einträge', 'Notiz'];
+  const body = (v) => (BODY_SCALE.find(([k]) => k === v) || [, v])[1];
   const yn = (b) => (b === true ? 'ja' : b === false ? 'nein' : '');
   const rows = store.contentDays().reverse().map((k) => {
     const d = store.state.days[k];
@@ -114,6 +108,8 @@ export function buildCsv() {
       d.checkins.length,
       d.checkins.map((c) => `${c.time}: ${c.effects.map(store.optionLabel).join(', ')}`).join(' | '),
       num(avg(d.checkins.map((c) => c.strength))),
+      d.checkins.filter((c) => c.eaten).map((c) => `${c.time}: ${body(c.eaten)}`).join(' | '),
+      d.checkins.filter((c) => c.drank).map((c) => `${c.time}: ${body(c.drank)}`).join(' | '),
       d.checkins.filter((c) => c.note).map((c) => `${c.time}: ${c.note}`).join(' | '),
       d.sideEffects.map(store.optionLabel).join(', '),
       d.sleep.bed, d.sleep.wake, num(sleepDuration(d)), d.sleep.quality ?? '', d.water || '',
@@ -122,7 +118,7 @@ export function buildCsv() {
       d.meals.map((m) => `${m.time} ${mealName(m.type)}${m.desc ? ': ' + m.desc : ''}`).join(' | '),
       kcal.length ? num(kcal.reduce((a, m) => a + m.kcal, 0)) : '',
       num(caffeineTotal(d)) || '', lastCaffeine(d) || '',
-      d.caffeine.map((c) => `${c.time} ${c.name} ${c.mg} mg`).join(' | '),
+      d.caffeine.map((c) => `${c.time} ${num(Number(c.mg))} mg${c.name ? ` (${c.name})` : ''}`).join(' | '),
       d.note,
     ].map(cell).join(';');
   });
@@ -178,11 +174,11 @@ export async function onClick(e, ctx) {
 
   if (act === 'export-json') {
     // kein await davor: iOS erlaubt das Teilen-Menü nur direkt nach dem Antippen
-    const ok = await saveFile(`elvanse-tagebuch-${today}.json`, JSON.stringify(store.exportObject(), null, 2), 'application/json');
+    const ok = await saveFile(`tagebuch-${today}.json`, JSON.stringify(store.exportObject(), null, 2), 'application/json');
     if (ok) { store.markExported(); ctx.render(); toast('Export erstellt'); }
   }
   if (act === 'export-csv') {
-    const ok = await saveFile(`elvanse-tagebuch-${today}.csv`, buildCsv(), 'text/csv');
+    const ok = await saveFile(`tagebuch-${today}.csv`, buildCsv(), 'text/csv');
     if (ok) toast('CSV erstellt');
   }
   if (act === 'import') {
@@ -195,19 +191,10 @@ export async function onClick(e, ctx) {
   if (act === 'opt-pol' || act === 'opt-hide') {
     const row = btn.closest('[data-opt]');
     const o = optList(row.dataset.kind).find((x) => x.id === row.dataset.opt);
-    if (act === 'opt-pol') o.positive = !o.positive;
+    if (act === 'opt-pol') o.tone = TONES[(TONES.indexOf(o.tone) + 1) % TONES.length];   // pos -> mid -> neg -> pos
     else o.hidden = !o.hidden;
     store.saveSettings();
     ctx.render();
-  }
-
-  if (act === 'caf-del') {
-    const id = btn.closest('[data-caf-type]').dataset.cafType;
-    const idx = s.caffeineTypes.findIndex((t) => t.id === id);
-    const [removed] = s.caffeineTypes.splice(idx, 1);
-    store.saveSettings();
-    ctx.render();
-    toast(`${removed.name} entfernt`, { action: 'Rückgängig', onAction: () => { s.caffeineTypes.splice(idx, 0, removed); store.saveSettings(); ctx.render(); } });
   }
 
   if (act === 'delete-all') {
@@ -231,6 +218,15 @@ export async function onClick(e, ctx) {
   }
 }
 
+/** Schalter „Nebenwirkungen anzeigen" */
+export function onChange(e, ctx) {
+  if (e.target.dataset.set === 'showSideEffects') {
+    store.state.settings.showSideEffects = e.target.checked;
+    store.saveSettings();
+    ctx.render();
+  }
+}
+
 export function onInput(e) {
   const t = e.target;
   const s = store.state.settings;
@@ -245,16 +241,6 @@ export function onInput(e) {
     if (t.value.trim()) { o.label = t.value.trim(); store.saveSettings(); }
     return;
   }
-  const cafRow = t.closest('[data-caf-type]');
-  if (cafRow) {
-    const ct = s.caffeineTypes.find((x) => x.id === cafRow.dataset.cafType);
-    if (t.dataset.field === 'name' && t.value.trim()) ct.name = t.value.trim();
-    if (t.dataset.field === 'mg') {
-      const v = Number(t.value.replace(',', '.'));
-      if (!isNaN(v) && t.value.trim() !== '') ct.mg = v;
-    }
-    store.saveSettings();
-  }
 }
 
 export function onSubmit(e, ctx) {
@@ -264,20 +250,12 @@ export function onSubmit(e, ctx) {
     const label = form.elements.label.value.trim();
     if (!label) return;
     const kind = form.dataset.kind;
-    const o = { id: uid(), label, positive: kind !== 'side', hidden: false };
+    const o = { id: uid(), label, tone: kind === 'side' ? 'neg' : 'pos', hidden: false };
     if (kind === 'effect') o.group = form.dataset.group;
     optList(kind).push(o);
     store.saveSettings();
     ctx.render();
     toast(`„${label}" hinzugefügt`);
-  }
-  if (form.dataset.form === 'caf-add') {
-    const name = form.elements.name.value.trim();
-    const mg = Number(form.elements.mg.value.replace(',', '.'));
-    if (!name || !(mg >= 0) || form.elements.mg.value.trim() === '') { toast('Bitte Name und mg angeben.'); return; }
-    s.caffeineTypes.push({ id: uid(), name, mg });
-    store.saveSettings();
-    ctx.render();
   }
 }
 
