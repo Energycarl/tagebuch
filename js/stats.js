@@ -45,12 +45,16 @@ export function periodStats(from, to) {
   const sides = new Map();
   const doses = new Map();
   const appetite = new Map();
+  const eaten = { ja: 0, etwas: 0, nein: 0 };
+  const drank = { ja: 0, etwas: 0, nein: 0 };
   let checkins = 0;
   const strengths = [];
   for (const d of days) {
     for (const ci of d.checkins) {
       checkins++;
       if (ci.strength != null) strengths.push(ci.strength);
+      if (ci.eaten in eaten) eaten[ci.eaten]++;
+      if (ci.drank in drank) drank[ci.drank]++;
       for (const id of ci.effects) effects.set(id, (effects.get(id) || 0) + 1);
     }
     for (const id of d.sideEffects) sides.set(id, (sides.get(id) || 0) + 1);
@@ -90,6 +94,8 @@ export function periodStats(from, to) {
     caffeineDays: caffeineDays.length,
     lastCaffeineAvg: avg(caffeineDays.map((d) => dayMin(lastCaffeine(d)))),
     appetite: countMap(appetite),
+    eaten,
+    drank,
     stressAvg: avg(days.map((d) => d.factors.stress)),
     sportDays: days.filter((d) => d.factors.sport === true).length,
     alcoholDays: days.filter((d) => d.factors.alcohol === true).length,

@@ -17,18 +17,44 @@
  * in einem späteren Update, kommt eine Funktion in MIGRATIONS dazu, die alte
  * Daten Schritt für Schritt ins neue Format überführt.
  */
-import { DEFAULT_SETTINGS } from './defaults.js';
+import { DEFAULT_SETTINGS, MID_OPTIONS_V2, HIDDEN_V2, TONES } from './defaults.js';
 import { uid, logicalToday } from './util.js';
 
-export const SCHEMA_VERSION = 1;
-const DB_NAME = 'elvanse-tagebuch';
+export const SCHEMA_VERSION = 2;
+const DB_NAME = 'tagebuch';
 const STORE = 'kv';
-const LS_PREFIX = 'elvanse-tagebuch:';
+const LS_PREFIX = 'tagebuch:';
 
-/** Migrationen: Schlüssel = Zielversion. Beispiel für später:
- *  2: (data) => { for (const d of Object.values(data.days)) d.neuesFeld = null; return data; }
+/**
+ * Migrationen: Schlüssel = Zielversion. Jede Funktion bekommt die Daten im
+ * Format der Vorversion und gibt sie im neuen Format zurück.
  */
-const MIGRATIONS = {};
+const MIGRATIONS = {
+  // v1 -> v2: positiv/negativ wird zu tone (pos/mid/neg), neue „mittel"-Optionen,
+  // einige Optionen ausgeblendet, Nebenwirkungen standardmäßig aus, To-dos mit Reihenfolge.
+  2: (data) => {
+    const s = data.settings;
+    if (s && typeof s === 'object') {
+      const toTone = (o) => {
+        if (!o.tone) o.tone = o.positive ? 'pos' : 'neg';
+        delete o.positive;
+      };
+      (s.effectOptions || []).forEach(toTone);
+      (s.sideEffectOptions || []).forEach(toTone);
+      if (Array.isArray(s.effectOptions)) {
+        s.effectOptions.forEach((o) => { if (HIDDEN_V2.includes(o.id)) o.hidden = true; });
+        for (const m of MID_OPTIONS_V2) {
+          if (!s.effectOptions.some((o) => o.id === m.id)) s.effectOptions.push({ ...m });
+        }
+      }
+      if (s.showSideEffects === undefined) s.showSideEffects = false;
+    }
+    if (Array.isArray(data.todos)) {
+      [...data.todos].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach((t, i) => { if (t.order == null) t.order = i; });
+    }
+    return data;
+  },
+};
 
 export const state = { meta: null, settings: null, todos: [], days: {} };
 let backend = null;
@@ -137,7 +163,7 @@ function normalizeDay(d, date) {
     intake: { ...e.intake, ...d.intake },
     sleep: { ...e.sleep, ...d.sleep },
     factors: { ...e.factors, ...d.factors },
-    checkins: arr(d.checkins).map((c) => ({ time: '', effects: [], strength: null, note: '', ...c, id: c.id || uid(), effects: arr(c.effects) })),
+    checkins: arr(d.checkins).map((c) => ({ time: '', effects: [], strength: null, note: '', eaten: null, drank: null, ...c, id: c.id || uid(), effects: arr(c.effects) })),
     sideEffects: arr(d.sideEffects),
     meals: arr(d.meals).map((m) => ({ ...m, id: m.id || uid() })),
     caffeine: arr(d.caffeine).map((c) => ({ ...c, id: c.id || uid() })),
@@ -164,6 +190,7 @@ function normalizeTodo(t) {
     list: t.list === 'day' ? 'day' : 'general',
     date: t.date || null,
     createdAt: t.createdAt || Date.now(),
+    order: Number.isFinite(t.order) ? t.order : (t.createdAt || 0),
     ...(t.carryDeclined ? { carryDeclined: true } : {}),
   };
 }
@@ -180,6 +207,10 @@ function normalizeSettings(s) {
   for (const g of d.effectGroups) if (!out.effectGroups.some((x) => x.id === g.id)) out.effectGroups.push(g);
   out.effectOptions = Array.isArray(s.effectOptions) ? s.effectOptions : d.effectOptions;
   out.sideEffectOptions = Array.isArray(s.sideEffectOptions) ? s.sideEffectOptions : d.sideEffectOptions;
+  for (const o of [...out.effectOptions, ...out.sideEffectOptions]) {
+    if (!TONES.includes(o.tone)) o.tone = o.positive ? 'pos' : 'neg';
+  }
+  out.showSideEffects = !!s.showSideEffects;
   return out;
 }
 
@@ -290,7 +321,7 @@ export function exportObject() {
   const days = {};
   for (const k of contentDays().reverse()) days[k] = state.days[k];
   return {
-    app: 'elvanse-tagebuch',
+    app: 'tagebuch',
     schemaVersion: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     settings: state.settings,

@@ -13,48 +13,63 @@ export const EFFECT_GROUPS = [
   { id: 'phase', label: 'Phase' },
 ];
 
-const opt = (id, group, label, positive) => ({ id, group, label, positive, hidden: false });
+/*
+ * tone: "pos" (grün), "mid" (gelb, mittel) oder "neg" (rot).
+ * hidden: true = wird bei neuen Check-ins nicht angeboten, bleibt aber in
+ * alten Einträgen lesbar. Die Phasen „setzt ein"/„lässt nach" werden
+ * automatisch über die Knöpfe im Wirkverlauf gesetzt.
+ */
+const opt = (id, group, label, tone, hidden = false) => ({ id, group, label, tone, hidden });
 
 export const EFFECT_OPTIONS = [
-  opt('konz-gut', 'konzentration', 'Gute Konzentration', true),
-  opt('konz-anfangen', 'konzentration', 'Kann Aufgaben anfangen', true),
-  opt('konz-hyperfokus', 'konzentration', 'Hyperfokus', true),
-  opt('konz-unkonz', 'konzentration', 'Unkonzentriert', false),
-  opt('konz-hyper-unwichtig', 'konzentration', 'Hyperfokus auf Unwichtiges', false),
+  opt('konz-gut', 'konzentration', 'Gute Konzentration', 'pos'),
+  opt('konz-anfangen', 'konzentration', 'Kann Aufgaben anfangen', 'pos'),
+  opt('konz-mittel', 'konzentration', 'Mittlere Konzentration', 'mid'),
+  opt('konz-unkonz', 'konzentration', 'Unkonzentriert', 'neg'),
+  opt('konz-hyper-unwichtig', 'konzentration', 'Hyperfokus auf Unwichtiges', 'neg'),
 
-  opt('org-prio', 'organisation', 'Gute Priorisierung', true),
-  opt('org-ueberblick', 'organisation', 'Überblick', true),
-  opt('org-schlecht', 'organisation', 'Schlechte Priorisierung', false),
+  opt('org-prio', 'organisation', 'Gute Priorisierung', 'pos'),
+  opt('org-mittel', 'organisation', 'Mittlere Priorisierung', 'mid'),
+  opt('org-schlecht', 'organisation', 'Schlechte Priorisierung', 'neg'),
 
-  opt('stim-euphorie', 'stimmung', 'Euphorie', true),
-  opt('stim-gutelaune', 'stimmung', 'Gute Laune', true),
-  opt('stim-motiviert', 'stimmung', 'Motiviert', true),
-  opt('stim-gereizt', 'stimmung', 'Gereizt', false),
-  opt('stim-niedergeschlagen', 'stimmung', 'Niedergeschlagen', false),
-  opt('stim-flach', 'stimmung', 'Emotional flach', false),
-  opt('stim-verzettelt', 'stimmung', 'Verzettelt', false),
+  opt('stim-euphorie', 'stimmung', 'Euphorie', 'pos'),
+  opt('stim-motiviert', 'stimmung', 'Motiviert', 'pos'),
+  opt('stim-neutral', 'stimmung', 'Stimmung neutral', 'mid'),
+  opt('stim-flach', 'stimmung', 'Emotional flach', 'neg'),
+  opt('stim-verzettelt', 'stimmung', 'Verzettelt', 'neg'),
 
-  opt('ruhe-ruhig', 'ruhe', 'Ruhig', true),
-  opt('ruhe-ausgeglichen', 'ruhe', 'Ausgeglichen', true),
-  opt('ruhe-wach', 'ruhe', 'Wach', true),
-  opt('ruhe-unruhe', 'ruhe', 'Innere Unruhe', false),
-  opt('ruhe-nervoes', 'ruhe', 'Nervös', false),
-  opt('ruhe-muede', 'ruhe', 'Müde/Erschöpft', false),
+  opt('ruhe-ruhig', 'ruhe', 'Ruhig', 'pos'),
+  opt('ruhe-ausgeglichen', 'ruhe', 'Ausgeglichen', 'pos'),
+  opt('ruhe-wach', 'ruhe', 'Wach', 'pos'),
+  opt('ruhe-muede', 'ruhe', 'Müde/Erschöpft', 'neg'),
 
-  opt('soz-leicht', 'sozial', 'Soziale Interaktion leicht', true),
-  opt('soz-gespraechig', 'sozial', 'Gesprächig', true),
-  opt('soz-erschwert', 'sozial', 'Soziale Interaktion erschwert', false),
-  opt('soz-zurueck', 'sozial', 'Zurückgezogen', false),
+  opt('soz-leicht', 'sozial', 'Soziale Interaktion leicht', 'pos'),
+  opt('soz-mittel', 'sozial', 'Soziale Interaktion mittel', 'mid'),
+  opt('soz-erschwert', 'sozial', 'Soziale Interaktion erschwert', 'neg'),
+  opt('soz-zurueck', 'sozial', 'Zurückgezogen', 'neg'),
 
-  opt('phase-einsetzen', 'phase', 'Wirkung setzt ein', true),
-  opt('phase-voll', 'phase', 'Volle Wirkung', true),
-  opt('phase-nachlassen', 'phase', 'Wirkung lässt nach', false),
-  opt('phase-crash', 'phase', 'Crash/Rebound', false),
+  opt('phase-einsetzen', 'phase', 'Wirkung setzt ein', 'pos', true),
+  opt('phase-voll', 'phase', 'Volle Wirkung', 'pos'),
+  opt('phase-nachlassen', 'phase', 'Wirkung lässt nach', 'neg', true),
+  opt('phase-crash', 'phase', 'Crash/Rebound', 'neg'),
 ];
 
+/** Mittlere Optionen, die mit Datenformat v2 dazukamen (für die Umwandlung alter Daten) */
+export const MID_OPTIONS_V2 = EFFECT_OPTIONS.filter((o) => o.tone === 'mid');
+/** Mit v2 ausgeblendete Optionen */
+export const HIDDEN_V2 = ['ruhe-nervoes', 'konz-hyperfokus', 'org-ueberblick', 'stim-gutelaune', 'stim-gereizt',
+  'stim-niedergeschlagen', 'ruhe-unruhe', 'soz-gespraechig', 'phase-einsetzen', 'phase-nachlassen'];
+
+export const TONES = ['pos', 'mid', 'neg'];
+export const TONE_RANK = { pos: 0, mid: 1, neg: 2 };
+export const TONE_LABEL = { pos: 'positiv', mid: 'mittel', neg: 'negativ' };
+
+/** Antworten für „Genug gegessen/getrunken" im Check-in */
+export const BODY_SCALE = [['ja', 'Ja'], ['etwas', 'Etwas'], ['nein', 'Nein']];
+
 export const SIDE_EFFECT_OPTIONS = [
-  { id: 'ne-appetit', label: 'Appetitlosigkeit', positive: false, hidden: false },
-  { id: 'ne-schlaf', label: 'Schlafprobleme', positive: false, hidden: false },
+  { id: 'ne-appetit', label: 'Appetitlosigkeit', tone: 'neg', hidden: false },
+  { id: 'ne-schlaf', label: 'Schlafprobleme', tone: 'neg', hidden: false },
 ];
 
 // Richtwerte in mg pro üblicher Portion
@@ -74,6 +89,7 @@ export const DEFAULT_SETTINGS = {
   effectGroups: EFFECT_GROUPS,
   effectOptions: EFFECT_OPTIONS,
   sideEffectOptions: SIDE_EFFECT_OPTIONS,
+  showSideEffects: false,   // Bereich „Nebenwirkungen" auf „Heute" anzeigen
 };
 
 export const MEAL_TYPES = [

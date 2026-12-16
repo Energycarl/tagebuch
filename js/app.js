@@ -1,20 +1,19 @@
 /*
  * App-Start und Navigation.
- * Hält den gewählten Tab und das gewählte Datum (gilt für Heute, Essen & Koffein, To-dos)
+ * Hält den gewählten Tab und das gewählte Datum (gilt für Heute und To-dos)
  * und leitet Ereignisse an die jeweilige Ansicht weiter.
  */
 import * as store from './store.js';
 import { logicalToday, addDays, fmtDate } from './util.js';
 import { toast } from './ui.js';
 import * as heute from './views/heute.js';
-import * as essen from './views/essen.js';
 import * as todos from './views/todos.js';
 import * as verlauf from './views/verlauf.js';
 import * as einstellungen from './views/einstellungen.js';
 
-const VIEWS = { heute, essen, todos, verlauf, einstellungen };
+const VIEWS = { heute, todos, verlauf, einstellungen };
 const TITLES = { verlauf: 'Verlauf', einstellungen: 'Einstellungen' };
-const DATED = new Set(['heute', 'essen', 'todos']);
+const DATED = new Set(['heute', 'todos']);
 
 const main = document.getElementById('view');
 const dateInput = document.getElementById('date-input');
@@ -82,9 +81,10 @@ document.getElementById('datebar').addEventListener('click', (e) => {
 dateInput.addEventListener('change', () => dateInput.value && ctx.setDate(dateInput.value));
 
 // Ereignisse im Inhaltsbereich an die aktive Ansicht weitergeben
-for (const type of ['click', 'input', 'change', 'submit']) {
+for (const type of ['click', 'input', 'change', 'submit', 'pointerdown']) {
   main.addEventListener(type, (e) => {
-    const handler = VIEWS[ctx.tab]['on' + type[0].toUpperCase() + type.slice(1)];
+    const name = type === 'pointerdown' ? 'onPointerDown' : 'on' + type[0].toUpperCase() + type.slice(1);
+    const handler = VIEWS[ctx.tab][name];
     if (type === 'submit') e.preventDefault();
     handler?.(e, ctx);
   });

@@ -104,7 +104,7 @@ export function updateSeg(groupEl, value) {
 
 /** Chip für Mehrfachauswahl */
 export function chip(option, selected, list) {
-  const cls = option.positive ? 'pos' : 'neg';
+  const cls = option.tone || 'neg';   // pos = grün, mid = gelb, neg = rot
   return `<button type="button" class="chip ${cls}${selected ? ' on' : ''}${option.hidden ? ' was-hidden' : ''}" aria-pressed="${selected}" data-action="chip" data-list="${list}" data-id="${esc(option.id)}">${esc(option.label || '(ohne Namen)')}</button>`;
 }
 
